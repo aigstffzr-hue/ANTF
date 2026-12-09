@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "FirCase": {
+      "title": "FirCase",
+      "description": "NDPS / ANTF Ferozepur Range FIR case record including contraband recovery, DDC disposal status, vehicle custody, and accused list.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated officer UID owning this workspace record" },
+        "firNo": { "type": "string", "description": "FIR number" },
+        "year": { "type": "integer", "description": "Registration year" },
+        "date": { "type": "string", "description": "Registration date in YYYY-MM-DD format" },
+        "ps": { "type": "string", "description": "Primary police station" },
+        "localPs": { "type": "string", "description": "Local jurisdiction police station" },
+        "sections": { "type": "string", "description": "Applicable NDPS/Arms/BNS sections" },
+        "qtyType": { "type": "string", "enum": ["Commercial", "Heavy", "Intermediate", "Without Recovery"] },
+        "stage": { "type": "string", "enum": ["UI", "UT", "Convicted", "Acquittal", "Cancellation"] },
+        "io": { "type": "string", "description": "Investigating Officer" },
+        "go": { "type": "string", "description": "Supervising Gazetted Officer" },
+        "fslDate": { "type": "string", "description": "FSL report date or N.R." },
+        "ddcStatus": { "type": "string", "description": "Drug Disposal Committee status" },
+        "drugType": { "type": "string", "description": "Recovered contraband type" },
+        "grossGms": { "type": "integer", "description": "Gross contraband weight in grams or pill count" },
+        "sampleGms": { "type": "integer", "description": "Sample weight drawn in grams" },
+        "netPendingGms": { "type": "integer", "description": "Net pending weight for DDC disposal" },
+        "vehicle": { "type": "string", "description": "Seized vehicle or case property description" },
+        "vehicleStatus": { "type": "string", "description": "Vehicle custody or Supardari/MSTC status" },
+        "accused": { "type": "array", "description": "Bounded list of accused objects (max 25)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "firNo", "year", "date", "ps", "localPs", "sections",
+        "qtyType", "stage", "io", "go", "fslDate", "ddcStatus", "drugType",
+        "grossGms", "sampleGms", "netPendingGms", "vehicle", "vehicleStatus",
+        "accused", "createdAt", "updatedAt"
+      ]
+    },
+    "HcPetition": {
+      "title": "HcPetition",
+      "description": "High Court or Supreme Court bail, quashing, writ, or appeal petition linked to ANTF Ferozepur Range.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated officer UID" },
+        "crmNo": { "type": "string", "description": "Petition number such as CRM-M-62280-2026" },
+        "petitioner": { "type": "string", "description": "Petitioner name" },
+        "fir": { "type": "string", "description": "Linked FIR reference" },
+        "sections": { "type": "string", "description": "Applicable sections" },
+        "category": { "type": "string", "description": "Petition category" },
+        "nextDate": { "type": "string", "description": "Next hearing date or status text" },
+        "court": { "type": "string", "description": "Court room or bench details" },
+        "diary": { "type": "string", "description": "Diary number and filing date" },
+        "advocate": { "type": "string", "description": "Petitioner counsel name" },
+        "status": { "type": "string", "description": "Petition status (Pending, Listed, Disposed - ...)" },
+        "replyStatus": { "type": "string", "description": "Affidavit vetting and dealing IO status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "crmNo", "petitioner", "fir", "sections", "category",
+        "nextDate", "court", "diary", "advocate", "status", "replyStatus",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "WorkspaceMeta": {
+      "title": "WorkspaceMeta",
+      "description": "Per-user workspace metadata storing seed version and PHHC eDiary bridge settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "seededVersion": { "type": "integer" },
+        "ediaryUrl": { "type": "string" },
+        "bridgeUrl": { "type": "string" },
+        "pollIntervalMinutes": { "type": "integer" },
+        "driveAutoSyncEnabled": { "type": "boolean", "description": "Optional flag enabling periodic Google Drive sync" },
+        "driveSyncIntervalHours": { "type": "integer", "description": "Optional periodic sync interval in hours (default 6)" },
+        "lastDriveSyncSummary": { "type": "string", "description": "Optional status summary of the last Google Drive sync" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "seededVersion", "ediaryUrl", "bridgeUrl",
+        "pollIntervalMinutes", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/firCases/{caseId}": {
+      "schema": { "$ref": "#/entities/FirCase" },
+      "description": "User-scoped ANTF Ferozepur Range FIR cases"
+    },
+    "/users/{userId}/hcPetitions/{petitionId}": {
+      "schema": { "$ref": "#/entities/HcPetition" },
+      "description": "User-scoped High Court and Supreme Court petitions"
+    },
+    "/users/{userId}/metadata/{docId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMeta" },
+      "description": "User-scoped workspace configuration and master seed marker"
+    }
+  }
+}

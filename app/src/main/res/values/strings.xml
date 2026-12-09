@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">ANTF Command</string>
+    <string name="cd_antf_shield">ANTF Ferozepur Range Shield</string>
+    <string name="punjab_police_badge">PUNJAB POLICE</string>
+    <string name="auth_title">ANTF Ferozepur Range Command</string>
+    <string name="auth_subtitle">Case Register, Drug Disposal Committee (DDC), High Court Litigation Cell &amp; AI Briefings</string>
+    <string name="auth_capabilities_heading">Command Modules</string>
+    <string name="auth_feature_challan_title">180-Day Statutory Challan &amp; FIR Register</string>
+    <string name="auth_feature_challan_desc">Track UI/UT FIRs, Sec 36A(4) deadlines, Investigating Officers, and Accused / PO custody.</string>
+    <string name="auth_feature_ddc_title">Drug Disposal (DDC) &amp; Malkhana Vehicles</string>
+    <string name="auth_feature_ddc_desc">Monitor FSL-verified contraband, pending Malkhana stock, 31 historical drives, and CSV imports.</string>
+    <string name="auth_feature_hc_title">High Court Bail &amp; Writ Cell</string>
+    <string name="auth_feature_hc_desc">Manage PHHC &amp; Supreme Court cause lists, eDiary sync, and auto-draft Status Report affidavits.</string>
+    <string name="auth_feature_ai_title">Gemini Command AI Briefings</string>
+    <string name="auth_feature_ai_desc">Generate instant DGP/SP review memos, DDC readiness notes, and bail opposition briefs.</string>
+    <string name="sign_in_google_cta">Sign in with Google</string>
+    <string name="auth_footer_note">Cloud-synced per authorized Google account via Firebase Authentication &amp; Firestore.</string>
+    <string name="header_title">ANTF Ferozepur Range</string>
+    <string name="header_subtitle">Case, Drug Disposal &amp; High Court Command</string>
+    <string name="cd_sign_out">Sign out</string>
+    <string name="action_register_fir">Register FIR</string>
+    <string name="action_ai_import">AI Import</string>
+    <string name="action_google_drive">Google Drive</string>
+    <string name="action_sync_ediary">Sync eDiary</string>
+    <string name="action_backup">Backup</string>
+    <string name="cd_clear_search">Clear search</string>
+</resources>

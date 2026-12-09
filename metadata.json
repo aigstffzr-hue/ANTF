@@ -1,0 +1,6 @@
+{
+  "name": "ANTF Command",
+  "description": "Narcotics case register, accused custody, drug disposal (DDC), High Court litigation tracking, and AI briefings for ANTF Ferozepur Range.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

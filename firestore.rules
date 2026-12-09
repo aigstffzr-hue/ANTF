@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFirCase(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+        data.firNo is string && data.firNo.size() >= 1 && data.firNo.size() <= 40 &&
+        data.year is int && data.year >= 2000 && data.year <= 2100 &&
+        data.date is string && data.date.size() <= 32 &&
+        data.ps is string && data.ps.size() <= 120 &&
+        data.localPs is string && data.localPs.size() <= 120 &&
+        data.sections is string && data.sections.size() <= 160 &&
+        data.qtyType is string && data.qtyType in ['Commercial', 'Heavy', 'Intermediate', 'Without Recovery'] &&
+        data.stage is string && data.stage in ['UI', 'UT', 'Convicted', 'Acquittal', 'Cancellation'] &&
+        data.io is string && data.io.size() <= 120 &&
+        data.go is string && data.go.size() <= 120 &&
+        data.fslDate is string && data.fslDate.size() <= 60 &&
+        data.ddcStatus is string && data.ddcStatus.size() <= 80 &&
+        data.drugType is string && data.drugType.size() <= 80 &&
+        data.grossGms is int && data.grossGms >= 0 && data.grossGms <= 100000000 &&
+        data.sampleGms is int && data.sampleGms >= 0 && data.sampleGms <= 100000000 &&
+        data.netPendingGms is int && data.netPendingGms >= 0 && data.netPendingGms <= 100000000 &&
+        data.vehicle is string && data.vehicle.size() <= 240 &&
+        data.vehicleStatus is string && data.vehicleStatus.size() <= 100 &&
+        data.accused is list && data.accused.size() <= 25 &&
+        (data.accused.size() == 0 || data.accused[0] is map) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHcPetition(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+        data.crmNo is string && data.crmNo.size() >= 1 && data.crmNo.size() <= 64 &&
+        data.petitioner is string && data.petitioner.size() >= 1 && data.petitioner.size() <= 160 &&
+        data.fir is string && data.fir.size() <= 120 &&
+        data.sections is string && data.sections.size() <= 160 &&
+        data.category is string && data.category.size() <= 80 &&
+        data.nextDate is string && data.nextDate.size() <= 60 &&
+        data.court is string && data.court.size() <= 120 &&
+        data.diary is string && data.diary.size() <= 80 &&
+        data.advocate is string && data.advocate.size() <= 120 &&
+        data.status is string && data.status.size() >= 1 && data.status.size() <= 60 &&
+        data.replyStatus is string && data.replyStatus.size() <= 240 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkspaceMeta(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+        data.seededVersion is int && data.seededVersion >= 0 && data.seededVersion <= 1000 &&
+        data.ediaryUrl is string && data.ediaryUrl.size() <= 300 &&
+        data.bridgeUrl is string && data.bridgeUrl.size() <= 300 &&
+        data.pollIntervalMinutes is int && data.pollIntervalMinutes >= 0 && data.pollIntervalMinutes <= 1440 &&
+        (!('driveAutoSyncEnabled' in data) || data.driveAutoSyncEnabled is bool) &&
+        (!('driveSyncIntervalHours' in data) || (data.driveSyncIntervalHours is int && data.driveSyncIntervalHours >= 1 && data.driveSyncIntervalHours <= 24)) &&
+        (!('lastDriveSyncSummary' in data) || (data.lastDriveSyncSummary is string && data.lastDriveSyncSummary.size() <= 400)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/firCases/{caseId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(caseId);
+      allow delete: if isOwner(userId) && isValidId(caseId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(caseId) &&
+        incoming().keys().hasAll([
+          'userId', 'firNo', 'year', 'date', 'ps', 'localPs', 'sections',
+          'qtyType', 'stage', 'io', 'go', 'fslDate', 'ddcStatus', 'drugType',
+          'grossGms', 'sampleGms', 'netPendingGms', 'vehicle', 'vehicleStatus',
+          'accused', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'firNo', 'year', 'date', 'ps', 'localPs', 'sections',
+          'qtyType', 'stage', 'io', 'go', 'fslDate', 'ddcStatus', 'drugType',
+          'grossGms', 'sampleGms', 'netPendingGms', 'vehicle', 'vehicleStatus',
+          'accused', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidFirCase(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(caseId) &&
+        isValidFirCase(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action 1: Edit full FIR case details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'firNo', 'year', 'date', 'ps', 'localPs', 'sections',
+            'qtyType', 'stage', 'io', 'go', 'fslDate', 'ddcStatus', 'drugType',
+            'grossGms', 'sampleGms', 'netPendingGms', 'vehicle', 'vehicleStatus',
+            'accused', 'updatedAt'
+          ]) ||
+          // Action 2: Update accused custody statuses
+          incoming().diff(existing()).affectedKeys().hasOnly(['accused', 'updatedAt']) ||
+          // Action 3: Mark contraband disposed by DDC
+          incoming().diff(existing()).affectedKeys().hasOnly(['ddcStatus', 'netPendingGms', 'fslDate', 'updatedAt'])
+        );
+    }
+
+    match /users/{userId}/hcPetitions/{petitionId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(petitionId);
+      allow delete: if isOwner(userId) && isValidId(petitionId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(petitionId) &&
+        incoming().keys().hasAll([
+          'userId', 'crmNo', 'petitioner', 'fir', 'sections', 'category',
+          'nextDate', 'court', 'diary', 'advocate', 'status', 'replyStatus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'crmNo', 'petitioner', 'fir', 'sections', 'category',
+          'nextDate', 'court', 'diary', 'advocate', 'status', 'replyStatus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidHcPetition(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(petitionId) &&
+        isValidHcPetition(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action 1: Edit petition details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'crmNo', 'petitioner', 'fir', 'sections', 'category',
+            'nextDate', 'court', 'diary', 'advocate', 'status', 'replyStatus',
+            'updatedAt'
+          ]) ||
+          // Action 2: Sync eDiary cause list / disposal status
+          incoming().diff(existing()).affectedKeys().hasOnly(['nextDate', 'court', 'status', 'replyStatus', 'updatedAt'])
+        );
+    }
+
+    match /users/{userId}/metadata/{docId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(docId);
+      allow delete: if isOwner(userId) && isValidId(docId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(docId) &&
+        incoming().keys().hasAll([
+          'userId', 'seededVersion', 'ediaryUrl', 'bridgeUrl',
+          'pollIntervalMinutes', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'seededVersion', 'ediaryUrl', 'bridgeUrl',
+          'pollIntervalMinutes', 'driveAutoSyncEnabled', 'driveSyncIntervalHours',
+          'lastDriveSyncSummary', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidWorkspaceMeta(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(docId) &&
+        isValidWorkspaceMeta(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'seededVersion', 'ediaryUrl', 'bridgeUrl', 'pollIntervalMinutes',
+          'driveAutoSyncEnabled', 'driveSyncIntervalHours', 'lastDriveSyncSummary', 'updatedAt'
+        ]);
+    }
+  }
+}
